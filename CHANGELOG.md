@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
 ### Added
 
 - FreeDNS (afraid.org) records kept pointed at the public address of the home:
@@ -25,4 +27,5 @@ the notes of the version's GitHub Release.
   widget with an "Update now" button.
 - Texts in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-freedns/commits/main
+[Unreleased]: https://github.com/guim31/gladys-freedns/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-freedns/releases/tag/v1.0.0
