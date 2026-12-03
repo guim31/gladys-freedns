@@ -98,7 +98,7 @@ requête par contrôle, et une nouvelle adresse doit être vue par deux d'entre
 eux. FreeDNS n'est appelé que lorsqu'un enregistrement doit changer, pour un
 nouveau jeton, ou par **Mettre à jour maintenant**. Une mise à jour échouée est
 retentée après 2, 4, 8… minutes (une heure au plus) ; un jeton refusé attend
-que l'adresse ou la configuration change. Ce que FreeDNS a accepté est
+que l'adresse ou le jeton change. Ce que FreeDNS a accepté est
 conservé : un redémarrage n'envoie rien.
 
 ## Limites

@@ -303,3 +303,75 @@ test('a new configuration checks at once; a removed record is forgotten', async 
   assert.equal(world.internet.updates.length, 3);
   assert.equal(world.internet.updates[2].api, 'v2');
 });
+
+test('FreeDNS answering the address in another form causes no repeated update', async (t) => {
+  const internet = createFakeInternet();
+  internet.ipv6 = IPV6;
+  const original = internet.request;
+  internet.request = async (url, options) => {
+    const answer = await original(url, options);
+    // The address written in full, as a server may print it.
+    return {
+      ...answer,
+      text: answer.text.replace(IPV6, '2001:0db8:1234:0000:0000:0000:0000:0005'),
+    };
+  };
+  const world = await createWorld({
+    internet,
+    config: { tokens_ipv6: `home.mooo.com=${TOKEN_A}` },
+  });
+  t.after(() => world.app.stop());
+  for (let i = 0; i < 3; i += 1) {
+    world.advance(300000);
+    await world.timers.runAll();
+  }
+  assert.equal(internet.updates.length, 1);
+  assert.equal(events(world, TRIGGERS.RECORD_UPDATED).length, 1);
+});
+
+test('a configuration saved during a check is applied right after it', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  world.advance(300000);
+  let saved = null;
+  world.internet.onRequest = () => {
+    if (!saved) {
+      saved = world.fake.configUpdated({
+        ...BASE_CONFIG,
+        tokens_ipv4: `${BASE_CONFIG.tokens_ipv4}, old.mooo.com=https://freedns.afraid.org/dynamic/update.php?${TOKEN_V1}`,
+      });
+    }
+  };
+  await world.timers.runAll();
+  await saved;
+  assert.ok(
+    world.timers.pending.some((timer) => timer.delay === 0),
+    'a check right away',
+  );
+  await world.timers.runAll();
+  assert.equal(world.internet.updates.at(-1).api, 'v1');
+});
+
+test('an address that can no longer be read is said in the status', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  world.internet.ipv4 = null;
+  world.advance(300000);
+  await world.timers.runAll();
+  assert.equal(world.fake.connectionStatus.connected, false);
+  world.internet.ipv4 = IPV4;
+  world.advance(300000);
+  await world.timers.runAll();
+  assert.deepEqual(world.fake.connectionStatus, { connected: true });
+});
+
+test('a broken update URL is ignored, never a crash', async (t) => {
+  const world = await createWorld({
+    config: {
+      tokens_ipv4: `https://freedns.afraid.org/dynamic/update.php?%E0%A4%A, https://v6.sync.afraid.org/u/${TOKEN_A}/`,
+    },
+  });
+  t.after(() => world.app.stop());
+  assert.equal(world.app.config.malformed, 2);
+  assert.equal(world.fake.connectionStatus.connected, false);
+});

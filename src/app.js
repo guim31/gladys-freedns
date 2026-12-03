@@ -7,8 +7,7 @@
 //   FreeDNS is only called when a record must change: an address different
 //   from the last one FreeDNS accepted, a new token, a forced update, or the
 //   retry of a failed update (2, 4, 8... minutes, one hour at most). A token
-//   FreeDNS refuses is not retried before the address or the configuration
-//   changes: afraid.org asks for no useless requests.
+//   FreeDNS refuses is not retried before the address or the token changes: afraid.org asks for no useless requests.
 // - What FreeDNS accepted is kept under /data, so a restart sends nothing.
 // - Devices: one per record and one "Public address" (src/devices.js); the
 //   states are published when they change, and every 12 hours.
@@ -108,6 +107,7 @@ export function registerHandlers(gladys, options = {}) {
   let lastForce = 0;
   let lastStatus = null;
   let lastDevices = null;
+  const unconfirmed = new Set(); // families whose address the last check could not confirm
 
   const statusLog = createFailureLog(logger, { recovered: 'Connection status published again' });
   const publishLog = createFailureLog(logger, { recovered: 'States published again' });
@@ -136,7 +136,9 @@ export function registerHandlers(gladys, options = {}) {
   async function publishStatus() {
     let message = null;
     const records = config.entries.map((entry) => state.records[entry.id] ?? {});
-    const unknown = familiesOf(config).filter((family) => !state.public[family]);
+    const unknown = familiesOf(config).filter(
+      (family) => !state.public[family] || unconfirmed.has(family),
+    );
     if (config.entries.length === 0) {
       message = STATUS_TEXT.noToken;
     } else if (config.malformed > 0) {
@@ -255,7 +257,9 @@ export function registerHandlers(gladys, options = {}) {
     const device = recordIds(gladys, entry).device;
     try {
       const answer = await sendUpdate(entry, address, { request });
-      const ip = answer.address && isIP(answer.address) ? answer.address : address;
+      // The address sent, as detected (compared at the next check); FreeDNS's
+      // own only when none was sent (forced update without a known address).
+      const ip = address ?? (answer.address && isIP(answer.address) ? answer.address : null);
       const changed = answer.result === RESULTS.UPDATED;
       Object.assign(record, {
         ip,
@@ -310,16 +314,23 @@ export function registerHandlers(gladys, options = {}) {
 
   async function check(force) {
     await loaded;
+    const cfg = config; // a configuration saved meanwhile waits for the next check
     const at = now();
-    const report = { ok: 0, failed: [], total: config.entries.length };
-    for (const family of familiesOf(config)) {
+    const report = { ok: 0, failed: [], total: cfg.entries.length };
+    for (const family of familiesOf(cfg)) {
       const previous = state.public[family];
       const detected = await detectAddress({ family, current: previous, start: rotation, request });
       rotation += 1;
-      if (detected.reachable) {
+      if (detected.confirmed) {
+        unconfirmed.delete(family);
         publicLogs[family].ok();
       } else {
-        publicLogs[family].fail(`Cannot read the public ${family} address (no service answered)`);
+        unconfirmed.add(family);
+        publicLogs[family].fail(
+          `Cannot read the public ${family} address (${
+            detected.reachable ? 'the services disagree' : 'no service answered'
+          })`,
+        );
       }
       if (detected.confirmed && detected.address !== previous) {
         state.public[family] = detected.address;
@@ -335,7 +346,7 @@ export function registerHandlers(gladys, options = {}) {
         }
       }
       const address = state.public[family];
-      for (const entry of config.entries.filter((item) => item.family === family)) {
+      for (const entry of cfg.entries.filter((item) => item.family === family)) {
         await syncRecord(entry, address, force, at, report);
       }
     }
@@ -375,7 +386,10 @@ export function registerHandlers(gladys, options = {}) {
       } catch (err) {
         logger.error(`Check failed: ${err.message}`);
       }
-      schedule(config.interval_ms);
+      // Unless a configuration saved meanwhile already asked for a check.
+      if (timer === null) {
+        schedule(config.interval_ms);
+      }
     }, delay);
   }
 
@@ -413,9 +427,7 @@ export function registerHandlers(gladys, options = {}) {
     }
     lastForce = at;
     logger.info('Update requested');
-    const report = await run(true);
-    schedule(config.interval_ms);
-    return report;
+    return run(true);
   }
 
   function reportText(report) {

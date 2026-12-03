@@ -35,7 +35,9 @@ export function createFakeInternet() {
     },
     sourceCalls: 0,
     updates: [], // { api, token, address, host }
+    onRequest: null, // called with each URL, before answering
     async request(url) {
+      fake.onRequest?.(url);
       const parsed = new URL(url);
       for (const family of ['ipv4', 'ipv6']) {
         const index = SOURCES[family].findIndex((source) => source.url === url);

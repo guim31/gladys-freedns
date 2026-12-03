@@ -90,7 +90,7 @@ three IP-echo services (ipify, icanhazip, ident.me): one request per check, and
 a new address must be seen by two of them. FreeDNS itself is only called when
 a record must change, for a new token, or by **Update now**. A failed update
 is retried after 2, 4, 8… minutes (one hour at most); a refused token waits
-until the address or the configuration changes. What FreeDNS accepted is
+until the address or the token changes. What FreeDNS accepted is
 kept, so a restart sends nothing.
 
 ## Limits

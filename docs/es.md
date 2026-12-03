@@ -95,7 +95,7 @@ comprobación, y una nueva dirección debe verse en dos de ellos. Solo se llama 
 FreeDNS cuando un registro debe cambiar, para un nuevo token, o con
 **Actualizar ahora**. Una actualización fallida se reintenta tras 2, 4, 8…
 minutos (una hora como máximo); un token rechazado espera a que cambie la
-dirección o la configuración. Lo que FreeDNS ha aceptado se conserva: un
+dirección o el token. Lo que FreeDNS ha aceptado se conserva: un
 reinicio no envía nada.
 
 ## Límites

@@ -95,7 +95,7 @@ Prüfung, und eine neue Adresse muss von zweien gesehen werden. FreeDNS selbst
 wird nur aufgerufen, wenn sich ein Eintrag ändern muss, für einen neuen Token
 oder über **Jetzt aktualisieren**. Eine fehlgeschlagene Aktualisierung wird
 nach 2, 4, 8 … Minuten wiederholt (höchstens jede Stunde); ein abgelehnter
-Token wartet, bis sich die Adresse oder die Konfiguration ändert. Was FreeDNS
+Token wartet, bis sich die Adresse oder der Token ändert. Was FreeDNS
 akzeptiert hat, wird gespeichert: Ein Neustart sendet nichts.
 
 ## Grenzen

@@ -65,7 +65,12 @@ export function parseToken(text) {
   }
   if (/^(?:v6\.)?freedns\.afraid\.org$/.test(host) && url.pathname === '/dynamic/update.php') {
     // The token is the query string itself, before any "&address=".
-    const token = decodeURIComponent(url.search.slice(1).split('&')[0]);
+    let token;
+    try {
+      token = decodeURIComponent(url.search.slice(1).split('&')[0]);
+    } catch {
+      return null; // a broken %-escape: malformed, never a crash
+    }
     return V1_TOKEN.test(token) ? { api: 'v1', token } : null;
   }
   return null;
@@ -91,8 +96,10 @@ export function parseEntries(value, family) {
   for (const part of parts) {
     const named = /^([^=/:]+)=(.+)$/.exec(part);
     const name = named && HOSTNAME.test(named[1].toLowerCase()) ? named[1].toLowerCase() : null;
-    const parsed = parseToken(name ? named[2] : part);
-    if (!parsed) {
+    const text = name ? named[2] : part;
+    const parsed = parseToken(text);
+    // A `v6.` URL (an AAAA record) pasted in the IPv4 field is a mistake.
+    if (!parsed || (family === 'ipv4' && /^https?:\/\/v6\./i.test(text))) {
       malformed += 1;
       continue;
     }
@@ -136,7 +143,9 @@ export function normalizeConfig(raw = {}) {
   const interval = Number(config.interval);
   return {
     entries: entries.slice(0, MAX_ENTRIES),
-    malformed: ipv4.malformed + ipv6.malformed + duplicates,
+    // Entries beyond the limit are ignored too, and said so.
+    malformed:
+      ipv4.malformed + ipv6.malformed + duplicates + Math.max(0, entries.length - MAX_ENTRIES),
     interval_ms: (INTERVALS.includes(interval) ? interval : Number(DEFAULT_CONFIG.interval)) * 1000,
     language: LANGUAGES.includes(config.language) ? config.language : DEFAULT_CONFIG.language,
   };

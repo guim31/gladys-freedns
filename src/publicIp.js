@@ -27,8 +27,8 @@ export const SOURCES = {
 export const SOURCE_TIMEOUT_MS = 8000;
 
 /**
- * Whether a DNS record can point at this address: a public unicast address of
- * the family, not a private, CGNAT, loopback or documentation one.
+ * Whether a DNS record can point at this address: a unicast address of the
+ * family, not a private, CGNAT, loopback, link-local or multicast one.
  * @param {string} address
  * @param {'ipv4'|'ipv6'} family
  */
