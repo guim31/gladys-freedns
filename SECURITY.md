@@ -30,6 +30,18 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The update tokens (or update URLs) are stored by Gladys in the configuration
+of the integration, as secrets; whoever holds one can point the record
+elsewhere. The integration never logs them: devices are keyed on the record
+name or on a hash of the token, and FreeDNS answers are stripped of anything
+that looks like a token. It writes only `/data/freedns-state.json`: the
+public addresses last seen and, per record, the last address FreeDNS accepted,
+the host name it answered and the last error.
+
+Network: outgoing HTTPS only, to `sync.afraid.org` / `freedns.afraid.org`
+(and their `v6.` hosts) and to the IP-echo services `api.ipify.org`,
+`icanhazip.com` and `ident.me` (and their IPv6 hosts). It listens on no port.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and FreeDNS and the IP-echo services.
