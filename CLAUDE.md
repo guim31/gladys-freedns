@@ -32,15 +32,17 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/app.js                        the check loop, triggers, actions, widget and device handlers
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults), token/URL parsing
+src/freedns.js                    FreeDNS update URLs (v1, v2, v6 hosts) and answer parsing
+src/publicIp.js                   public address from three IP-echo services (two must agree)
+src/devices.js                    the discovered devices (one per record + public address) and states
+src/widgets.js                    the "FreeDNS" dashboard widget
+src/texts.js                      every text in en/fr/de/es, date format
+src/http.js, src/store.js, src/log.js   fetch with timeout, /data state, log-once helper
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake internet
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +261,27 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## FreeDNS (afraid.org)
+
+- Deux interfaces de mise à jour, toutes deux en GET et en texte brut, HTTP 200 **même en
+  erreur** (sauf v2 sans jeton : 401) : ce sont les mots qui décident (`src/freedns.js`).
+  v2 : `https://sync.afraid.org/u/<jeton>/?address=<ip>` ; v1 :
+  `https://freedns.afraid.org/dynamic/update.php?<jeton>&address=<ip>`. Enregistrements AAAA
+  par les hôtes `v6.` (le conteneur doit sortir en IPv6, ce que le pont Docker par défaut ne
+  fait pas : le statut le dit).
+- Réponses d'erreur relevées sur le vrai service le 03/12/2026 (jeton inventé) : v2 « Couldn't
+  find any matching DNS records via randomkey method! », v1 « ERROR: Unable to locate this
+  record… », « ERROR: Invalid update URL (2) ». Les réponses de succès ne sont pas relevées
+  (pas de compte) : parseur souple, à confirmer par un utilisateur.
+- Un jeton = un enregistrement (A ou AAAA) : deux champs `secret`, un par famille. Un jeton nu
+  est pris pour un jeton v2 ; un jeton v1 passe par son URL complète.
+- Identifiants d'appareils : `record:<a|aaaa>-<nom>` si l'utilisateur écrit `nom=jeton`, sinon
+  `record:<a|aaaa>-<12 hex du SHA-256 du jeton>` ; jamais le jeton. Le nom renvoyé par FreeDNS
+  nomme l'appareil sans nom.
+- afraid.org demande de ne pas l'appeler inutilement : appel seulement au changement d'adresse
+  (vue par deux services d'écho sur trois), nouveau jeton, retentative (2 min → 1 h) ou
+  « Mettre à jour maintenant » (une fois par minute au plus). Un jeton refusé n'est pas
+  retenté avant un changement. L'état accepté est gardé dans `/data/freedns-state.json`.
+- Une réponse FreeDNS n'est gardée (logs, événements) qu'en première ligne, sans le jeton ni
+  rien qui y ressemble (`sanitize`).

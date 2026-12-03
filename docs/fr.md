@@ -1,67 +1,126 @@
-# Template de démonstration
+# FreeDNS
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Cette intégration garde vos noms **FreeDNS** ([freedns.afraid.org](https://freedns.afraid.org))
+pointés sur l'adresse publique de votre maison. Elle ne gère que FreeDNS : pour
+No-IP, OVHcloud DynHost, DuckDNS ou Cloudflare, utilisez leurs propres
+intégrations du store.
+
+> Développée sans le matériel : vos retours sont les bienvenus. Elle a été
+> développée sans compte FreeDNS : les réponses d'erreur viennent du vrai
+> service, celles de succès de sources publiques (ddclient, Home Assistant).
+> Dites-nous comment elle fonctionne chez vous sur
+> [GitHub](https://github.com/guim31/gladys-freedns/issues).
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- Un appareil par enregistrement FreeDNS, avec la dernière adresse acceptée par
+  FreeDNS, le dernier résultat (à jour, mis à jour, ou l'erreur) et la date de
+  la dernière mise à jour.
+- Un appareil **Adresse publique (FreeDNS)** avec l'IPv4 et/ou l'IPv6 publique
+  de votre maison.
+- Un bouton **Mettre à jour maintenant**, trois déclencheurs de scène, une
+  action de scène et un widget de tableau de bord.
+
+## Avant de commencer
+
+1. Connectez-vous sur [freedns.afraid.org](https://freedns.afraid.org) et
+   ouvrez **Dynamic DNS**.
+2. Pour chaque enregistrement (A pour l'IPv4, AAAA pour l'IPv6), copiez son
+   adresse de mise à jour : le lien de la version 2
+   (`https://sync.afraid.org/u/…/`, le « randomized update token ») ou la
+   « Direct URL » de la version 1
+   (`https://freedns.afraid.org/dynamic/update.php?…`).
+
+Le jeton est un secret : qui le possède peut déplacer votre nom.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+- **Jetons de mise à jour (IPv4, enregistrements A)** : une entrée par
+  enregistrement, séparées par des virgules. Une entrée est l'adresse de mise à
+  jour entière, ou seulement le jeton de la version 2. Écrivez le nom devant
+  pour garder l'appareil et son historique si vous régénérez le jeton :
+  `maison.mooo.com=https://sync.afraid.org/u/…/`. Sans nom, l'appareil est
+  rattaché au jeton.
+- **Jetons de mise à jour (IPv6, enregistrements AAAA)** : pareil, pour les
+  enregistrements AAAA.
+- **Contrôle de l'adresse publique** : fréquence de lecture de l'adresse
+  publique, toutes les 5 minutes par défaut.
+- **Langue des textes de l'intégration** : langue des noms des
+  fonctionnalités (fixés à l'ajout d'un appareil) et des résultats.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Enregistrez, puis ajoutez les appareils depuis l'onglet **Découverte**.
+
+## Appareils
+
+| Appareil                   | Fonctionnalités                                                  |
+| -------------------------- | ---------------------------------------------------------------- |
+| `<nom> (FreeDNS)`          | Dernière adresse envoyée, Dernier résultat, Dernière mise à jour |
+| Adresse publique (FreeDNS) | IPv4 publique et/ou IPv6 publique (selon les familles suivies)   |
+
+Les textes sont republiés toutes les 12 heures, même inchangés, pour que Gladys
+ne les affiche jamais comme anciens.
 
 ## Actions
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+**Mettre à jour maintenant** (onglet Configuration) : lit l'adresse publique et
+envoie chaque enregistrement à FreeDNS, même inchangé. Le résultat s'affiche
+en vert, ou en rouge avec la raison. Au plus une fois par minute.
 
 ## Scènes
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
-
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- **FreeDNS : adresse publique changée** (déclencheur) : l'adresse publique de
+  la maison a changé. Variables : type d'adresse (`ipv4`, `ipv6`), nouvelle et
+  ancienne adresse.
+- **FreeDNS : enregistrement mis à jour** (déclencheur) : FreeDNS a pointé un
+  enregistrement sur une nouvelle adresse. Choix facultatif de
+  l'enregistrement.
+- **FreeDNS : mise à jour échouée** (déclencheur) : un enregistrement n'a pas
+  pu être mis à jour, une fois par erreur (pas à chaque essai). Filtre sur la
+  raison : jeton refusé, adresse de mise à jour invalide, refusé par FreeDNS,
+  erreur de FreeDNS, FreeDNS injoignable.
+- **FreeDNS : mettre à jour maintenant** (action) : envoie chaque
+  enregistrement ; renvoie le nombre d'enregistrements à jour et en erreur, et
+  les adresses publiques. Elle échoue si aucun enregistrement n'a pu être mis
+  à jour.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le widget **FreeDNS** affiche l'adresse publique, une ligne par enregistrement
+(son adresse quand FreeDNS est à jour, l'erreur sinon) et l'heure du dernier
+contrôle. Son bouton **Mettre à jour** force une mise à jour. Deux réglages
+masquent l'adresse publique et le bouton.
+
+## Fréquence des appels à FreeDNS
+
+afraid.org demande de ne pas faire de requêtes inutiles. L'adresse publique est
+lue auprès de trois services d'écho d'IP (ipify, icanhazip, ident.me) : une
+requête par contrôle, et une nouvelle adresse doit être vue par deux d'entre
+eux. FreeDNS n'est appelé que lorsqu'un enregistrement doit changer, pour un
+nouveau jeton, ou par **Mettre à jour maintenant**. Une mise à jour échouée est
+retentée après 2, 4, 8… minutes (une heure au plus) ; un jeton refusé attend
+que l'adresse ou la configuration change. Ce que FreeDNS a accepté est
+conservé : un redémarrage n'envoie rien.
+
+## Limites
+
+- L'IPv6 demande que le conteneur de Gladys sorte sur internet en IPv6, ce que
+  le réseau Docker par défaut ne fait pas : le statut de l'intégration le dit.
+- Derrière un NAT d'opérateur (CGNAT), l'adresse vue d'internet n'est pas celle
+  de votre box : aucun nom DNS ne peut joindre votre maison ainsi.
+- Une adresse modifiée à la main sur afraid.org n'est pas vue tant que
+  l'adresse publique ne change pas ou que vous n'appuyez pas sur **Mettre à
+  jour maintenant**.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- « Jeton refusé » : recopiez l'adresse de mise à jour depuis la page Dynamic
+  DNS ; un enregistrement supprimé puis recréé reçoit un nouveau jeton.
+- « L'adresse publique ne peut pas être lue » : Gladys n'a pas accès à
+  internet, ou les trois services sont bloqués.
+- Mettez `LOG_LEVEL=debug` pour voir chaque contrôle dans les logs. Les jetons
+  n'apparaissent jamais dans les logs.
+
+## Crédits et retours
+
+Non affilié à afraid.org. Signalez un problème ou une idée sur
+[GitHub](https://github.com/guim31/gladys-freedns/issues).

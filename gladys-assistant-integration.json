@@ -1,177 +1,584 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "FreeDNS",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Keeps your FreeDNS (afraid.org) names pointed at the public address of your home.",
+    "fr": "Garde vos noms FreeDNS (afraid.org) pointés sur l'adresse publique de votre maison.",
+    "de": "Hält deine FreeDNS-Namen (afraid.org) auf der öffentlichen Adresse deines Zuhauses.",
+    "es": "Mantiene sus nombres FreeDNS (afraid.org) apuntando a la dirección pública de su casa."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-freedns:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-freedns/main/cover.png",
+  "categories": ["network"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "FreeDNS dynamic DNS",
+        "fr": "DNS dynamique FreeDNS",
+        "de": "Dynamisches DNS mit FreeDNS",
+        "es": "DNS dinámico FreeDNS"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "On freedns.afraid.org, open Dynamic DNS, then copy the update URL of each record (or its token) below. FreeDNS is only called when the public address changes. Not affiliated with afraid.org.",
+        "fr": "Sur freedns.afraid.org, ouvrez Dynamic DNS, puis copiez ci-dessous l'adresse de mise à jour de chaque enregistrement (ou son jeton). FreeDNS n'est appelé que si l'adresse publique change. Non affilié à afraid.org.",
+        "de": "Öffne auf freedns.afraid.org die Seite Dynamic DNS und kopiere unten die Update-URL jedes Eintrags (oder seinen Token). FreeDNS wird nur aufgerufen, wenn sich die öffentliche Adresse ändert. Nicht mit afraid.org verbunden.",
+        "es": "En freedns.afraid.org, abra Dynamic DNS y copie abajo la URL de actualización de cada registro (o su token). Solo se llama a FreeDNS cuando cambia la dirección pública. Sin relación con afraid.org."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://freedns.afraid.org/dynamic/",
+          "label": {
+            "en": "Dynamic DNS page of FreeDNS",
+            "fr": "Page Dynamic DNS de FreeDNS",
+            "de": "Seite Dynamic DNS von FreeDNS",
+            "es": "Página Dynamic DNS de FreeDNS"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "tokens_ipv4",
+      "type": "secret",
+      "label": {
+        "en": "Update tokens (IPv4, A records)",
+        "fr": "Jetons de mise à jour (IPv4, enregistrements A)",
+        "de": "Update-Tokens (IPv4, A-Einträge)",
+        "es": "Tokens de actualización (IPv4, registros A)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "One per record, separated by commas: the token, or the whole update URL. Write the name first to keep the device if the token changes: home.mooo.com=token.",
+        "fr": "Un par enregistrement, séparés par des virgules : le jeton, ou l'adresse de mise à jour entière. Écrivez le nom devant pour garder l'appareil si le jeton change : maison.mooo.com=jeton.",
+        "de": "Einer pro Eintrag, durch Kommas getrennt: der Token oder die ganze Update-URL. Schreib den Namen davor, um das Gerät zu behalten, wenn sich der Token ändert: home.mooo.com=Token.",
+        "es": "Uno por registro, separados por comas: el token o la URL de actualización completa. Escriba el nombre delante para conservar el dispositivo si cambia el token: casa.mooo.com=token."
+      },
+      "required": false
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "tokens_ipv6",
+      "type": "secret",
+      "label": {
+        "en": "Update tokens (IPv6, AAAA records)",
+        "fr": "Jetons de mise à jour (IPv6, enregistrements AAAA)",
+        "de": "Update-Tokens (IPv6, AAAA-Einträge)",
+        "es": "Tokens de actualización (IPv6, registros AAAA)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Same format, for the AAAA records. IPv6 needs a Gladys container that reaches the internet over IPv6.",
+        "fr": "Même format, pour les enregistrements AAAA. L'IPv6 demande que le conteneur de Gladys sorte sur internet en IPv6.",
+        "de": "Gleiches Format, für die AAAA-Einträge. IPv6 braucht einen Gladys-Container, der das Internet über IPv6 erreicht.",
+        "es": "Mismo formato, para los registros AAAA. IPv6 requiere que el contenedor de Gladys salga a internet por IPv6."
+      },
+      "required": false
     },
     {
-      "key": "unit",
+      "key": "interval",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Check of the public address",
+        "fr": "Contrôle de l'adresse publique",
+        "de": "Prüfung der öffentlichen Adresse",
+        "es": "Comprobación de la dirección pública"
+      },
+      "description": {
+        "en": "How often the public address is read. FreeDNS itself is only called when a record must change.",
+        "fr": "Fréquence de lecture de l'adresse publique. FreeDNS n'est appelé que lorsqu'un enregistrement doit changer.",
+        "de": "Wie oft die öffentliche Adresse gelesen wird. FreeDNS selbst wird nur aufgerufen, wenn sich ein Eintrag ändern muss.",
+        "es": "Frecuencia de lectura de la dirección pública. Solo se llama a FreeDNS cuando un registro debe cambiar."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "300",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "60",
+          "label": {
+            "en": "Every minute",
+            "fr": "Toutes les minutes",
+            "de": "Jede Minute",
+            "es": "Cada minuto"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "Every 5 minutes",
+            "fr": "Toutes les 5 minutes",
+            "de": "Alle 5 Minuten",
+            "es": "Cada 5 minutos"
+          }
+        },
+        {
+          "value": "900",
+          "label": {
+            "en": "Every 15 minutes",
+            "fr": "Toutes les 15 minutes",
+            "de": "Alle 15 Minuten",
+            "es": "Cada 15 minutos"
+          }
+        },
+        {
+          "value": "1800",
+          "label": {
+            "en": "Every 30 minutes",
+            "fr": "Toutes les 30 minutes",
+            "de": "Alle 30 Minuten",
+            "es": "Cada 30 minutos"
+          }
+        },
+        {
+          "value": "3600",
+          "label": {
+            "en": "Every hour",
+            "fr": "Toutes les heures",
+            "de": "Jede Stunde",
+            "es": "Cada hora"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the integration texts",
+        "fr": "Langue des textes de l'intégration",
+        "de": "Sprache der Texte der Integration",
+        "es": "Idioma de los textos de la integración"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Used for the feature names (set when a device is added) and the results of the records.",
+        "fr": "Pour les noms des fonctionnalités (fixés à l'ajout d'un appareil) et les résultats des enregistrements.",
+        "de": "Für die Namen der Funktionen (beim Hinzufügen eines Geräts festgelegt) und die Ergebnisse der Einträge.",
+        "es": "Para los nombres de las funciones (fijados al añadir un dispositivo) y los resultados de los registros."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "update_now",
+      "label": {
+        "en": "Update now",
+        "fr": "Mettre à jour maintenant",
+        "de": "Jetzt aktualisieren",
+        "es": "Actualizar ahora"
+      },
+      "description": {
+        "en": "Reads the public address and sends every record to FreeDNS, even unchanged. At most once a minute.",
+        "fr": "Lit l'adresse publique et envoie chaque enregistrement à FreeDNS, même inchangé. Au plus une fois par minute.",
+        "de": "Liest die öffentliche Adresse und sendet jeden Eintrag an FreeDNS, auch unverändert. Höchstens einmal pro Minute.",
+        "es": "Lee la dirección pública y envía cada registro a FreeDNS, aunque no haya cambiado. Como máximo una vez por minuto."
+      },
+      "timeout_seconds": 90
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "public_ip_changed",
+      "label": {
+        "en": "FreeDNS: public address changed",
+        "fr": "FreeDNS : adresse publique changée",
+        "de": "FreeDNS: öffentliche Adresse geändert",
+        "es": "FreeDNS: dirección pública cambiada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The public address of the home changed (seen at the next check).",
+        "fr": "L'adresse publique de la maison a changé (vu au contrôle suivant).",
+        "de": "Die öffentliche Adresse deines Zuhauses hat sich geändert (bei der nächsten Prüfung erkannt).",
+        "es": "La dirección pública de la casa ha cambiado (detectado en la siguiente comprobación)."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
+          "key": "family",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Address",
+            "fr": "Adresse",
+            "de": "Adresse",
+            "es": "Dirección"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "ipv4",
+              "label": {
+                "en": "IPv4",
+                "fr": "IPv4",
+                "de": "IPv4",
+                "es": "IPv4"
+              }
+            },
+            {
+              "value": "ipv6",
+              "label": {
+                "en": "IPv6",
+                "fr": "IPv6",
+                "de": "IPv6",
+                "es": "IPv6"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "family",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Address type",
+            "fr": "Type d'adresse",
+            "de": "Adresstyp",
+            "es": "Tipo de dirección"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "New address",
+            "fr": "Nouvelle adresse",
+            "de": "Neue Adresse",
+            "es": "Nueva dirección"
+          }
+        },
+        {
+          "key": "previous_ip",
+          "type": "string",
+          "label": {
+            "en": "Previous address",
+            "fr": "Adresse précédente",
+            "de": "Vorherige Adresse",
+            "es": "Dirección anterior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "record_updated",
+      "label": {
+        "en": "FreeDNS: record updated",
+        "fr": "FreeDNS : enregistrement mis à jour",
+        "de": "FreeDNS: Eintrag aktualisiert",
+        "es": "FreeDNS: registro actualizado"
+      },
+      "description": {
+        "en": "FreeDNS pointed a record at a new address.",
+        "fr": "FreeDNS a pointé un enregistrement sur une nouvelle adresse.",
+        "de": "FreeDNS hat einen Eintrag auf eine neue Adresse gesetzt.",
+        "es": "FreeDNS ha apuntado un registro a una nueva dirección."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Record",
+            "fr": "Enregistrement",
+            "de": "Eintrag",
+            "es": "Registro"
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Record",
+            "fr": "Enregistrement",
+            "de": "Eintrag",
+            "es": "Registro"
+          }
+        },
+        {
+          "key": "family",
+          "type": "string",
+          "label": {
+            "en": "Address type",
+            "fr": "Type d'adresse",
+            "de": "Adresstyp",
+            "es": "Tipo de dirección"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "New address",
+            "fr": "Nouvelle adresse",
+            "de": "Neue Adresse",
+            "es": "Nueva dirección"
+          }
+        }
+      ]
+    },
+    {
+      "key": "update_failed",
+      "label": {
+        "en": "FreeDNS: update failed",
+        "fr": "FreeDNS : mise à jour échouée",
+        "de": "FreeDNS: Aktualisierung fehlgeschlagen",
+        "es": "FreeDNS: actualización fallida"
+      },
+      "description": {
+        "en": "A record could not be updated: once per error, not at every retry.",
+        "fr": "Un enregistrement n'a pas pu être mis à jour : une fois par erreur, pas à chaque essai.",
+        "de": "Ein Eintrag konnte nicht aktualisiert werden: einmal pro Fehler, nicht bei jedem Versuch.",
+        "es": "No se ha podido actualizar un registro: una vez por error, no en cada intento."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Record",
+            "fr": "Enregistrement",
+            "de": "Eintrag",
+            "es": "Registro"
+          },
+          "required": false
+        },
+        {
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "options": [
+            {
+              "value": "token",
+              "label": {
+                "en": "Token refused",
+                "fr": "Jeton refusé",
+                "de": "Token abgelehnt",
+                "es": "Token rechazado"
+              }
+            },
+            {
+              "value": "invalid",
+              "label": {
+                "en": "Invalid update URL",
+                "fr": "Adresse de mise à jour invalide",
+                "de": "Ungültige Update-URL",
+                "es": "URL de actualización no válida"
+              }
+            },
+            {
+              "value": "refused",
+              "label": {
+                "en": "Refused by FreeDNS",
+                "fr": "Refusé par FreeDNS",
+                "de": "Von FreeDNS abgelehnt",
+                "es": "Rechazado por FreeDNS"
+              }
+            },
+            {
+              "value": "server",
+              "label": {
+                "en": "FreeDNS error",
+                "fr": "Erreur de FreeDNS",
+                "de": "FreeDNS-Fehler",
+                "es": "Error de FreeDNS"
+              }
+            },
+            {
+              "value": "unreachable",
+              "label": {
+                "en": "FreeDNS unreachable",
+                "fr": "FreeDNS injoignable",
+                "de": "FreeDNS nicht erreichbar",
+                "es": "FreeDNS inaccesible"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Record",
+            "fr": "Enregistrement",
+            "de": "Eintrag",
+            "es": "Registro"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        },
+        {
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "FreeDNS answer",
+            "fr": "Réponse de FreeDNS",
+            "de": "Antwort von FreeDNS",
+            "es": "Respuesta de FreeDNS"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "update_now",
+      "label": {
+        "en": "FreeDNS: update now",
+        "fr": "FreeDNS : mettre à jour maintenant",
+        "de": "FreeDNS: jetzt aktualisieren",
+        "es": "FreeDNS: actualizar ahora"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Sends every record to FreeDNS. Fails when none could be updated.",
+        "fr": "Envoie chaque enregistrement à FreeDNS. Échoue si aucun n'a pu être mis à jour.",
+        "de": "Sendet jeden Eintrag an FreeDNS. Schlägt fehl, wenn keiner aktualisiert werden konnte.",
+        "es": "Envía cada registro a FreeDNS. Falla si no se ha podido actualizar ninguno."
+      },
+      "timeout_seconds": 90,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "updated",
+          "type": "number",
+          "label": {
+            "en": "Records up to date",
+            "fr": "Enregistrements à jour",
+            "de": "Aktuelle Einträge",
+            "es": "Registros al día"
+          }
+        },
+        {
+          "key": "failed",
+          "type": "number",
+          "label": {
+            "en": "Records in error",
+            "fr": "Enregistrements en erreur",
+            "de": "Einträge mit Fehler",
+            "es": "Registros con error"
+          }
+        },
+        {
+          "key": "ipv4",
+          "type": "string",
+          "label": {
+            "en": "Public IPv4",
+            "fr": "IPv4 publique",
+            "de": "Öffentliche IPv4",
+            "es": "IPv4 pública"
+          }
+        },
+        {
+          "key": "ipv6",
+          "type": "string",
+          "label": {
+            "en": "Public IPv6",
+            "fr": "IPv6 publique",
+            "de": "Öffentliche IPv6",
+            "es": "IPv6 pública"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "status",
+      "label": {
+        "en": "FreeDNS",
+        "fr": "FreeDNS",
+        "de": "FreeDNS",
+        "es": "FreeDNS"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Public address, state of each record and an Update now button.",
+        "fr": "Adresse publique, état de chaque enregistrement et bouton Mettre à jour.",
+        "de": "Öffentliche Adresse, Zustand jedes Eintrags und Schaltfläche zum Aktualisieren.",
+        "es": "Dirección pública, estado de cada registro y botón Actualizar ahora."
+      },
+      "icon": "globe",
+      "action_timeout_seconds": 90,
+      "settings": [
+        {
+          "key": "show_public_ip",
+          "type": "boolean",
+          "label": {
+            "en": "Show the public address",
+            "fr": "Afficher l'adresse publique",
+            "de": "Öffentliche Adresse anzeigen",
+            "es": "Mostrar la dirección pública"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_update_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the Update button",
+            "fr": "Afficher le bouton Mettre à jour",
+            "de": "Schaltfläche Aktualisieren anzeigen",
+            "es": "Mostrar el botón Actualizar"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
